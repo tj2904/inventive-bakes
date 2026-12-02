@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -6,13 +7,17 @@ on:
   pull_request:
     branches: [master]
 
+# Explicit minimum permissions
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 jobs:
   test-and-build:
+    name: Test and Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -30,6 +35,9 @@ jobs:
       - name: Run tests with coverage
         run: npm test
 
+      - name: Build site
+        run: npm run build
+
       - name: Report test and coverage summary on PR
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v9
@@ -40,17 +48,26 @@ jobs:
             const path = "coverage/coverage-summary.json";
 
             let summary;
+
             try {
               if (!fs.existsSync(path)) {
                 core.setFailed(`Coverage summary file not found at ${path}`);
                 return;
               }
+
               summary = JSON.parse(fs.readFileSync(path, "utf8"));
+
+              if (!summary.total) {
+                throw new Error("Coverage summary is missing the total section");
+              }
+
             } catch (error) {
               core.setFailed(`Failed to read coverage summary: ${error.message}`);
               return;
             }
+
             const total = summary.total;
+
             const fmt = (metric) =>
               `${metric.pct}% (${metric.covered}/${metric.total})`;
 
@@ -68,20 +85,24 @@ jobs:
 
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
+
             let existing;
             let page = 1;
+
             while (!existing) {
-              const { data: comments } = await github.rest.issues.listComments({
-                owner,
-                repo,
-                issue_number,
-                per_page: 100,
-                page,
-              });
+              const { data: comments } =
+                await github.rest.issues.listComments({
+                  owner,
+                  repo,
+                  issue_number,
+                  per_page: 100,
+                  page,
+                });
 
               existing = comments.find(
                 (comment) =>
-                  comment.user?.type === "Bot" && comment.body?.includes(marker),
+                  comment.user?.type === "Bot" &&
+                  comment.body?.includes(marker),
               );
 
               if (comments.length < 100) break;
@@ -103,6 +124,3 @@ jobs:
                 body,
               });
             }
-
-      - name: Build site
-        run: npm run build
