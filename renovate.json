@@ -1,4 +1,6 @@
+
 {
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
   ],
@@ -13,11 +15,13 @@
     "enabled": true,
     "schedule": [
       "before 9am on monday"
-    ]
+    ],
+    "automerge": true,
+    "automergeType": "pr"
   },
   "packageRules": [
     {
-      "description": "Automerge safe npm devDependency updates after CI passes",
+      "description": "Automerge development dependency patch and minor updates",
       "matchManagers": [
         "npm"
       ],
@@ -32,30 +36,56 @@
       "automergeType": "pr"
     },
     {
-      "description": "Require review for runtime dependency updates",
+      "description": "Automerge runtime dependency patch updates",
       "matchManagers": [
         "npm"
       ],
       "matchDepTypes": [
         "dependencies"
       ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Keep runtime minor updates for review",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchDepTypes": [
+        "dependencies"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
       "automerge": false
     },
     {
       "description": "Never automerge major updates",
-      "matchManagers": [
-        "npm"
-      ],
       "matchUpdateTypes": [
         "major"
       ],
       "automerge": false
+    },
+    {
+      "description": "Automerge GitHub Actions patch and minor updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "automerge": true,
+      "automergeType": "pr"
     }
   ],
   "reviewers": [
     "tj2904"
   ],
   "schedule": [
-    "before 9am"
+    "before 8am"
   ]
 }
